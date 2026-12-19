@@ -2,6 +2,22 @@
 
 Hardware-accurate FPGA implementation of Taito's 1998 arcade shoot-'em-up **RayCrisis** on the **Sony ZN-2 (`COH-3002T`)** motherboard, **Taito G-NET FC PCB (`K91X0721A/B`)**, **`RO-055A` Type-1 PCMCIA G-Card**, and **Taito Zoom** wavetable/DSP sound subsystem for the MiSTer FPGA DE10-Nano (`5CSEBA6U23I7`).
 
+## Prebuilt Release (`v2026.12.19`)
+
+Prebuilt Cyclone V bitstream and `.mra` descriptors are available in [`releases/`](releases/) and on the [Releases](https://github.com/bender65816/RayCrisis_MiSTer/releases) page:
+
+| File | Size | MD5 | SHA-256 |
+| --- | --- | --- | --- |
+| [`releases/RayCrisis_20261219.rbf`](releases/RayCrisis_20261219.rbf) | 4,241,720 B | `ad01f8fcbf4ccfaa5c3287457621a921` | `c1927cf0bc8aab8db215c09657fec4766a1d6b6290b12898271b5f8a92cc13d1` |
+| [`releases/RayCrisis.mra`](releases/RayCrisis.mra) | 1,856 B | `002a3c6380813aac20f1c7abcb97e0d5` | World (`V2.03O 1998/11/15 15:43`) |
+| [`releases/RayCrisis (Japan).mra`](releases/RayCrisis%20(Japan).mra) | 1,863 B | `dc3882e11a1277bcebda0277b0ce407a` | Japan (`V2.03J 1998/11/15 15:43`) |
+
+### Quick Setup
+
+1. Copy `RayCrisis_20261219.rbf` into `/media/fat/_Arcade/cores/` on your MiSTer SD card.
+2. Copy `RayCrisis.mra` and `RayCrisis (Japan).mra` from `releases/` into `/media/fat/_Arcade/`.
+3. Prepare `gnet_raycris.zip` (and/or `gnet_raycrisj.zip`) using [`tools/prepare_raycrisis_media.py`](tools/prepare_raycrisis_media.py) as shown in [Hardware Requirements & Media Preparation](#hardware-requirements--media-preparation), and place them alongside `coh3002t.zip` in your MiSTer arcade ROM directory.
+
 ---
 
 ## Hardware Architecture

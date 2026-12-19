@@ -1,0 +1,42 @@
+<misterromdescription>
+    <name>RayCrisis (V2.03J 1998/11/15 15:43)</name>
+    <setname>raycrisj</setname>
+    <rbf>RayCrisis</rbf>
+    <year>1998</year>
+    <manufacturer>Taito</manufacturer>
+    <category>Shooter / Vertical</category>
+    <rotation>horizontal</rotation>
+
+    <!-- Index 0: ZN-2 BIOS (512 KB) + CAT702 TT10 (8 B) + CAT702 TT16 (8 B) + RO-055A Meta (1024 B) -->
+    <rom index="0" zip="coh3002t.zip|gnet_raycrisj.zip" md5="none">
+        <part crc="03967fa7" name="m534002c-60.ic353"/>
+        <part crc="235510b1" name="tt10.ic652"/>
+        <part crc="6bb167b3" name="tt16.u17"/>
+        <part crc="4aef39ff" name="raycrisj.meta"/>
+    </rom>
+
+    <!-- Index 1: ZN-2 AT28C16 2 KB Parallel EEPROM -->
+    <nvram index="1" size="2048"/>
+
+    <!-- Index 2: FC PCB Pre-Installed NOR Flashes U30/U27/U56/U55/U29 -> DDR3 0x31000000 (10 MB) -->
+    <rom index="2" zip="coh3002t.zip|gnet_raycrisj.zip" md5="none" address="0x31000000">
+        <part crc="930e5489" name="raycrisj.flash"/>
+    </rom>
+
+    <!-- Index 3: FC PCB Optional U26 M27C800 Sub-BIOS Flasher EPROM -> DDR3 0x31A00000 (1 MB) -->
+    <rom index="3" zip="coh3002t.zip" md5="none" address="0x31A00000">
+        <part crc="6225ec11" name="f35-01_m27c800.bin"/>
+    </rom>
+
+    <!-- Index 4: Factory U30 v1 Sub-BIOS Seed -> DDR3 0x31B00000 (2 MB, for Cold Reinstall) -->
+    <rom index="4" zip="coh3002t.zip" md5="none" address="0x31B00000">
+        <part crc="c48c8236" name="flash.u30"/>
+    </rom>
+
+    <!-- Index 5: RO-055A PCMCIA G-Card NAND Image -> DDR3 0x34000000 (40,960,000 B) -->
+    <rom index="5" zip="coh3002t.zip|gnet_raycrisj.zip" md5="none" address="0x34000000">
+        <part crc="f2f66cdd" name="raycrisj.img"/>
+    </rom>
+
+    <buttons names="Shot,Lock-On Laser,Round Divider,-,-,-,Start,Coin,Test,Service" default="A,B,X,Start,Select,R,L"/>
+</misterromdescription>
