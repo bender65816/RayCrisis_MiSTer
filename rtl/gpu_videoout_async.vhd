@@ -121,8 +121,7 @@ architecture arch of gpu_videoout_async is
    signal GPUSTAT_DrawingOddline_pause : std_logic := '0';
    signal unpauseCnt                   : integer range 0 to 3 := 0;
                  
-   signal htotal                       : integer range 3406 to 3413 := 3412;
-   signal ntscLineHalf                 : std_logic := '0';
+   signal htotal                       : integer range 3406 to 3413 := 3413;
    signal vtotal                       : integer range 262 to 314 := 263;
    signal vDisplayStart                : integer range 0 to 314 := 16;
    signal vDisplayEnd                  : integer range 0 to 314 := 256;
@@ -354,8 +353,7 @@ begin
             nextHCount_pause <= 1;
             vpos_pause       <= 0;
             field_pause      <= '0';
-            ntscLineHalf     <= '0';
-            htotal           <= 3412;
+            htotal           <= 3413;
             
          else
          
@@ -382,7 +380,7 @@ begin
                unpauseCnt   <= 3;
             end if;
             
-            -- CXD8654Q VCLKN (53.693175 MHz) raster timing: NTSC alternates 3412 / 3413 clocks (3412.5 avg -> 59.8261 Hz at 263 lines)
+            -- CXD8654Q VCLKN (53.693175 MHz) raster timing: constant 3413 clocks/line in NTSC (15.732 kHz, zero line-to-line HSync jitter on 15 kHz CRTs)
             if (videoout_settings.GPUSTAT_PalVideoMode = '1' and videoout_settings.pal60 = '0') then
                htotal_v := 3406;
                if (videoout_settings.GPUSTAT_VertInterlace = '0' or videoout_settings.syncInterlace = '1') then
@@ -393,11 +391,7 @@ begin
                   vtotal <= 312;
                end if;
             else
-               if (ntscLineHalf = '0') then
-                  htotal_v := 3412;
-               else
-                  htotal_v := 3413;
-               end if;
+               htotal_v := 3413;
                if (videoout_settings.GPUSTAT_VertInterlace = '0' or InterlaceFieldN = '0' or videoout_settings.syncInterlace = '1') then
                   vtotal <= 263;
                else
@@ -424,8 +418,7 @@ begin
                nextHCount <= nextHCount - 1;
             else
                
-               nextHCount   <= htotal_v;
-               ntscLineHalf <= not ntscLineHalf;
+               nextHCount <= htotal_v;
                
                vpos <= vpos + 1;
                if (vpos + 1 = vtotal) then
@@ -619,10 +612,9 @@ begin
                   nextHCount <= 3406;
                   htotal     <= 3406;
                else
-                  nextHCount <= 3412;
-                  htotal     <= 3412;
+                  nextHCount <= 3413;
+                  htotal     <= 3413;
                end if;
-               ntscLineHalf              <= '1';
                videoout_reports.inVsync  <= '0';
             end if;
 

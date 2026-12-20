@@ -14,7 +14,6 @@ assign USER_OUT = '1;
 assign {UART_RTS, UART_TXD, UART_DTR} = 0;
 assign {SD_SCK, SD_MOSI, SD_CS} = 'Z;
 
-assign VGA_F1         = 0;
 assign VGA_SCALER     = 0;
 assign VGA_DISABLE    = 0;
 assign HDMI_FREEZE    = 0;
@@ -33,6 +32,7 @@ localparam CONF_STR = {
     "-;",
     "O[2:1],Aspect Ratio,Original 4:3,Full Screen,[ARC1],[ARC2];",
     "O[4:3],Scanlines,Off,25%,50%,75%;",
+    "O[13],Fixed HBlank,On,Off;",
     "-;",
     "O[5],Audio Output,Stereo (CN504),Mono (JAMMA S301);",
     "O[7:6],SPU/Zoom Balance,Cabinet Default,+3 dB SPU,-3 dB SPU,Zoom Only;",
@@ -294,8 +294,8 @@ always_comb begin
     cab_in.start2      = joystick_1[7]  | k_start2;
     cab_in.coin1       = joystick_0[8]  | k_coin1;
     cab_in.coin2       = joystick_1[8]  | k_coin2;
-    cab_in.test_sw     = joystick_0[9]  | k_test;
-    cab_in.service1    = joystick_0[10] | k_service;
+    cab_in.test_sw     = joystick_0[9]  | joystick_1[9]  | k_test;
+    cab_in.service1    = joystick_0[10] | joystick_1[10] | k_service;
     cab_in.tilt        = k_tilt;
 
     // S551 4-switch DIP: bit 3 = S551-4 (Test Menu), bit 1 = S551-2 (BIOS Diag)
@@ -711,9 +711,78 @@ zoom_mixer u_zoom_mixer (
 );
 
 // ---------------------------------------------------------------------------
-// Dynamic 240p Video Output Chain (256 / 320 / 512 / 640 x 240p @ 59.8261 Hz)
+// Dynamic 240p / 480i Video Output Chain (256 / 320 / 368 / 512 / 640 @ 15.732 kHz)
 // ---------------------------------------------------------------------------
-wire [23:0] rgb_gated = (vid_hb | vid_vb) ? 24'd0 : {vid_r, vid_g, vid_b};
+logic [11:0] hb_start, hb_end;
+always_comb begin
+    case (vid_hres)
+        3'd0: begin hb_start = 12'd63; hb_end = 12'd767; end // 640px (/4)
+        3'd1: begin hb_start = 12'd50; hb_end = 12'd613; end // 512px (/5)
+        3'd2: begin hb_start = 12'd36; hb_end = 12'd441; end // 368px (/7)
+        3'd3: begin hb_start = 12'd31; hb_end = 12'd383; end // 320px (/8)
+        3'd4: begin hb_start = 12'd24; hb_end = 12'd305; end // 256px (/10)
+        default: begin hb_start = 12'd0; hb_end = 12'd0; end
+    endcase
+end
+
+logic [11:0] h_pos;
+logic  [8:0] vb_pos;
+logic        old_vid_vb;
+logic  [7:0] va_r, va_g, va_b;
+logic        va_hs, va_vs, va_hb, va_vb, va_interlace;
+logic        f1_d1, f1_gamma;
+
+initial begin
+    h_pos        = 12'd0;
+    vb_pos       = 9'd0;
+    old_vid_vb   = 1'b1;
+    va_r         = 8'd0;
+    va_g         = 8'd0;
+    va_b         = 8'd0;
+    va_hs        = 1'b0;
+    va_vs        = 1'b0;
+    va_hb        = 1'b1;
+    va_vb        = 1'b1;
+    va_interlace = 1'b0;
+    f1_d1        = 1'b0;
+    f1_gamma     = 1'b0;
+end
+
+always_ff @(posedge CLK_VIDEO) begin
+    if (CE_PIXEL) begin
+        old_vid_vb   <= vid_vb;
+        va_hs        <= vid_hs;
+        va_vs        <= vid_vs;
+        va_vb        <= vid_vb;
+        va_interlace <= vid_interlace;
+        f1_d1        <= va_interlace;
+        f1_gamma     <= f1_d1;
+        va_r         <= (vid_vb || vid_hb) ? 8'd0 : vid_r;
+        va_g         <= (vid_vb || vid_hb) ? 8'd0 : vid_g;
+        va_b         <= (vid_vb || vid_hb) ? 8'd0 : vid_b;
+
+        h_pos <= h_pos + 12'd1;
+        if (!old_vid_vb && vid_vb)
+            vb_pos <= 9'd0;
+
+        if (va_hs && !vid_hs) begin
+            h_pos <= 12'd0;
+            if (vid_vb && (vb_pos != 9'h1FF))
+                vb_pos <= vb_pos + 9'd1;
+        end
+
+        if (vb_pos > 9'd135)
+            va_vb <= 1'b0;
+
+        if (h_pos == hb_start)
+            va_hb <= 1'b0;
+        if (h_pos == hb_end)
+            va_hb <= 1'b1;
+        if (status[13])
+            va_hb <= vid_hb;
+    end
+end
+
 wire [23:0] rgb_gamma;
 wire        hs_gamma, vs_gamma, hb_gamma, vb_gamma;
 
@@ -721,16 +790,16 @@ assign gamma_bus[21] = 1'b1;
 gamma_corr u_gamma (
     .clk_sys       (gamma_bus[20]),
     .clk_vid       (CLK_VIDEO),
-    .ce_pix        (vid_ce),
+    .ce_pix        (CE_PIXEL),
     .gamma_en      (gamma_bus[19]),
     .gamma_wr      (gamma_bus[18]),
     .gamma_wr_addr (gamma_bus[17:8]),
     .gamma_value   (gamma_bus[7:0]),
-    .HSync         (vid_hs),
-    .VSync         (vid_vs),
-    .HBlank        (vid_hb),
-    .VBlank        (vid_vb),
-    .RGB_in        (rgb_gated),
+    .HSync         (va_hs),
+    .VSync         (va_vs),
+    .HBlank        (va_hb),
+    .VBlank        (va_vb),
+    .RGB_in        ({va_r, va_g, va_b}),
     .HSync_out     (hs_gamma),
     .VSync_out     (vs_gamma),
     .HBlank_out    (hb_gamma),
@@ -738,31 +807,13 @@ gamma_corr u_gamma (
     .RGB_out       (rgb_gamma)
 );
 
-wire [23:0] rgb_sl;
-wire        hs_sl, vs_sl, de_sl, ce_sl;
-wire  [1:0] sl_mode = forced_scandoubler ? status[4:3] : 2'd0;
-
-scanlines #(1) u_scanlines (
-    .clk       (CLK_VIDEO),
-    .scanlines (sl_mode),
-    .din       (rgb_gamma),
-    .hs_in     (hs_gamma),
-    .vs_in     (vs_gamma),
-    .de_in     (~(hb_gamma | vb_gamma)),
-    .ce_in     (vid_ce),
-    .dout      (rgb_sl),
-    .hs_out    (hs_sl),
-    .vs_out    (vs_sl),
-    .de_out    (de_sl),
-    .ce_out    (ce_sl)
-);
-
-assign CE_PIXEL = ce_sl;
-assign {VGA_R, VGA_G, VGA_B} = rgb_sl;
-assign VGA_HS   = hs_sl;
-assign VGA_VS   = vs_sl;
-assign VGA_DE   = de_sl;
-assign VGA_SL   = sl_mode;
+assign CE_PIXEL = vid_ce;
+assign {VGA_R, VGA_G, VGA_B} = rgb_gamma;
+assign VGA_HS   = hs_gamma;
+assign VGA_VS   = vs_gamma;
+assign VGA_DE   = ~(hb_gamma | vb_gamma);
+assign VGA_F1   = f1_gamma;
+assign VGA_SL   = forced_scandoubler ? status[4:3] : 2'd0;
 
 wire [1:0] ar = status[2:1];
 video_freak u_video_freak (
