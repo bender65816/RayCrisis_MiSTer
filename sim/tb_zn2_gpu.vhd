@@ -925,10 +925,10 @@ begin
       wait_gpu_idle;
 
       -- ----------------------------------------------------------------------
-      -- TEST 5: 53.693175 MHz Scanout Alternating 3412 / 3413 Clocks/Line,
+      -- TEST 5: 53.693175 MHz Scanout Constant 3413 Clocks/Line (Zero CRT Jitter),
       --         Upper-VRAM (Y=512) GP1(05h) Scanout, & Dynamic GP1(08h) Modes
       -- ----------------------------------------------------------------------
-      report "TEST 5: 53.693175 MHz 3412/3413 alternating scanlines & dynamic 256/320/640/512 video_ce";
+      report "TEST 5: 53.693175 MHz constant 3413-clock scanlines & dynamic 256/320/640/512 video_ce";
 
       -- Enable display and point GP1(05h) Display Start at (X=16, Y=512) where our textured quad lives!
       -- Y=512 -> (512 << 10) | 16 = 0x80010
@@ -937,7 +937,7 @@ begin
       gp1_wr(x"08000000"); -- 256x240p NTSC
       wait_clk1x(20);
 
-      -- Measure 8 consecutive HSync rising-edge periods in clkvid cycles; verify strict 3412 / 3413 alternation
+      -- Measure 8 consecutive HSync rising-edge periods in clkvid cycles; verify exact 3413 clocks/line (0-clock jitter)
       hs_prev     := video_hsync;
       line_cycles := 0;
       last_period := 0;
@@ -952,15 +952,15 @@ begin
 
          if video_hsync = '1' and hs_prev = '0' then
             if line_idx > 0 then
-               assert (line_cycles = 3412 or line_cycles = 3413)
+               assert (line_cycles = 3413)
                   report "FAIL [HSync period]: got " & integer'image(line_cycles) &
-                         " clkvid clocks (expected 3412 or 3413)"
+                         " clkvid clocks (expected 3413)"
                   severity failure;
                if line_idx > 1 then
-                  assert (line_cycles + last_period) = 6825
-                     report "FAIL [HSync alternation]: consecutive periods " &
+                  assert (line_cycles = last_period)
+                     report "FAIL [HSync jitter]: consecutive periods " &
                             integer'image(last_period) & " and " & integer'image(line_cycles) &
-                            " did not alternate 3412/3413"
+                            " differed"
                      severity failure;
                end if;
                last_period := line_cycles;

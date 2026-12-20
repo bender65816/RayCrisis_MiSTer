@@ -2,20 +2,20 @@
 
 Hardware-accurate FPGA implementation of Taito's 1998 arcade shoot-'em-up **RayCrisis** on the **Sony ZN-2 (`COH-3002T`)** motherboard, **Taito G-NET FC PCB (`K91X0721A/B`)**, **`RO-055A` Type-1 PCMCIA G-Card**, and **Taito Zoom** wavetable/DSP sound subsystem for the MiSTer FPGA DE10-Nano (`5CSEBA6U23I7`).
 
-## Prebuilt Release (`v2026.12.19`)
+## Prebuilt Release (`v2026.12.19a`)
 
 Prebuilt Cyclone V bitstream and `.mra` descriptors are available in [`releases/`](releases/) and on the [Releases](https://github.com/bender65816/RayCrisis_MiSTer/releases) page:
 
-| File | Size | MD5 | SHA-256 |
+| File | Size | MD5 | SHA-256 / Notes |
 | --- | --- | --- | --- |
-| [`releases/RayCrisis_20261219.rbf`](releases/RayCrisis_20261219.rbf) | 4,241,720 B | `ad01f8fcbf4ccfaa5c3287457621a921` | `c1927cf0bc8aab8db215c09657fec4766a1d6b6290b12898271b5f8a92cc13d1` |
-| [`releases/RayCrisis.mra`](releases/RayCrisis.mra) | 1,856 B | `002a3c6380813aac20f1c7abcb97e0d5` | World (`V2.03O 1998/11/15 15:43`) |
-| [`releases/RayCrisis (Japan).mra`](releases/RayCrisis%20(Japan).mra) | 1,863 B | `dc3882e11a1277bcebda0277b0ce407a` | Japan (`V2.03J 1998/11/15 15:43`) |
+| [`releases/RayCrisis_20261219.rbf`](releases/RayCrisis_20261219.rbf) | 4,237,380 B | `6813f902f400b3a3a4c3ad65c2ef85c4` | `ce197e5a7393bbc02b8bee137aa390d55d44bc959dc09d38dbef6de9b05b7feb` |
+| [`releases/RayCrisis.mra`](releases/RayCrisis.mra) | 1,850 B | `9f85cf8b11fc41fedefce27ccc9587a9` | World (`V2.03O 1998/11/15 15:43`) |
+| [`releases/RayCrisis (Japan).mra`](releases/RayCrisis%20(Japan).mra) | 1,857 B | `c691b52acad347f247e1c73982a5fa7e` | Japan (`V2.03J 1998/11/15 15:43`) |
 
 ### Quick Setup
 
 1. Copy `RayCrisis_20261219.rbf` into `/media/fat/_Arcade/cores/` on your MiSTer SD card.
-2. Copy `RayCrisis.mra` and `RayCrisis (Japan).mra` from `releases/` into `/media/fat/_Arcade/`.
+2. Copy `RayCrisis.mra` and `RayCrisis (Japan).mra` from `releases/` into `/media/fat/_Arcade/` (if updating from `v2026.12.19`, replace both `.mra` files as well and re-run `Define raycris buttons` once if you saved a custom button map).
 3. Prepare `gnet_raycris.zip` (and/or `gnet_raycrisj.zip`) using [`tools/prepare_raycrisis_media.py`](tools/prepare_raycrisis_media.py) as shown in [Hardware Requirements & Media Preparation](#hardware-requirements--media-preparation), and place them alongside `coh3002t.zip` in your MiSTer arcade ROM directory.
 
 ---
@@ -24,7 +24,7 @@ Prebuilt Cyclone V bitstream and `.mra` descriptors are available in [`releases/
 
 - **Sony ZN-2 (`COH-3002T`) Base Board**:
   - `CXD8661R` 32-bit MIPS R3000A CPU + GTE + MDEC + 8-channel DMA running at native ZN-2 **50.000000 MHz** (`100.000000 MHz` 2x internal fabric) with `4 KB` 4-way set-associative I-Cache, `1 KB` D-Scratchpad, programmable `EXP1`/`EXP3` BIU bus sizing and wait-state counters, and `4 MB` 4-bank open-page EDO-timed Main DRAM (`0x1FA10200 == 0x69`).
-  - `CXD8654Q` Type-2 Arcade GPU (`208-pin PQFP`, `53.693175 MHz` video crystal) with **`2 MB` (`1024 x 1024 x 16-bit`) SGRAM** framebuffer, `GP1(0x09)` 2 MB VRAM unlock, Gouraud shading, semi-transparency, dithering, texture windows, and dynamic horizontal 4:3 `15.73 kHz` `240p` dot-clock switching (`256 / 320 / 512 / 640 x 240p @ 59.8261 Hz`).
+  - `CXD8654Q` Type-2 Arcade GPU (`208-pin PQFP`, `53.693175 MHz` video crystal) with **`2 MB` (`1024 x 1024 x 16-bit`) SGRAM** framebuffer, `GP1(0x09)` 2 MB VRAM unlock, Gouraud shading, semi-transparency, dithering, texture windows, and dynamic horizontal 4:3 `15.732 kHz` `240p` dot-clock switching (`256 / 320 / 512 / 640 x 240p @ 59.82 Hz`, constant `3413` `VCLKN` clocks/line for zero-jitter 15 kHz CRT sync).
   - `CXD2925Q` 24-voice ADPCM SPU (`33.868800 / 67.737600 MHz` crystal domain, `512 KB` SPU RAM, `44.1 kHz` DAC, hardware reverb) with ZN-2 `0x1FA30000` `SPUSYNC` / `IRQ9` host synchronization.
   - `M534002C-60` `512 KB` Mask BIOS, Atmel `AT28C16-15PC` `2 KB` parallel EEPROM (`~IO7` data-polling + automatic `.nvm` persistence), dual `CAT702` security ASICs (`TT10` on ZN-2 `IC652`, `TT16` on FC PCB `U17`), `60 ms` coin-jam lockout timer, and NEC `uPD78081G503` `SIO0` `S551` DIP-switch / controller MCU.
 - **Taito G-NET FC PCB (`K91X0721A/B`) & `RO-055A` Type-1 PCMCIA G-Card**:
@@ -47,8 +47,8 @@ Prebuilt Cyclone V bitstream and `.mra` descriptors are available in [`releases/
    - The core synthesizes all three physical PCB oscillator trees simultaneously rather than rational approximations from a single system clock:
      - **`50.000000 MHz` / `100.000000 MHz`** (`u_pll_sys`): ZN-2 `CXD8661R` CPU/GTE/DMA/BIU (`50 MHz`), open-page SDRAM (`100 MHz`), and synchronous `/4`, `/8`, `/16` clock enables for `ZSG-2` (`25.000 MHz`), `TMS57002DPHA` (`12.500 MHz`), and `MN1020012A` (`6.250 MHz`).
      - **`33.868800 MHz` / `67.737600 MHz`** (`u_pll_zn`): `CXD2925Q` SPU (`44.1 kHz * 768`), PlayStation root counters, and `SIO0` serial baud generator, bridged cleanly across clock domains with explicit `RamMLAB` async-read queues and 2-FF/toggle handshakes.
-     - **`53.693175 MHz`** (`u_pll_vid`): Exact NTSC master video crystal (`11/7` of `34.168 MHz`) driving dynamic `/10`, `/8`, `/7`, `/5`, `/4` dot-clock dividers at `59.8261 Hz`.
-   - As a result, CPU/GTE polygon throughput, `240 Hz` Zuntata BGM tempo, `44.1 kHz` SPU pitch, `32.552 kHz` `ZSG-2` pitch, and `59.8261 Hz` Encroachment timer pacing all run at 1:1 hardware rates without drift.
+     - **`53.693175 MHz`** (`u_pll_vid`): Exact NTSC master video crystal (`11/7` of `34.168 MHz`) driving dynamic `/10`, `/8`, `/7`, `/5`, `/4` dot-clock dividers (`3413` clocks/line = `15.732 kHz`, `59.82 Hz` at `263` lines).
+   - As a result, CPU/GTE polygon throughput, `240 Hz` Zuntata BGM tempo, `44.1 kHz` SPU pitch, `32.552 kHz` `ZSG-2` pitch, and `59.82 Hz` Encroachment timer pacing all run at hardware rates without drift or 15 kHz CRT sync jitter.
 2. **True ZN-2 Silicon Upgrades Over Home-Console Hardware**:
    - Unlike a `33.8688 MHz` `2 MB` home console, Sony's ZN-2 `CXD8661R` runs at **`50.000 MHz`** with a **`4 KB` 4-way set-associative I-Cache**, **`4 MB` Main RAM**, and the **`CXD8654Q` Type-2 Arcade GPU with `2 MB` (`1024 x 1024 x 16-bit`) SGRAM** unlocked via `GP1(0x09)`. *RayCrisis* relies heavily on the upper `1 MB` of VRAM (`Y = 512..1023`) and the 50 MHz CPU/GTE budget during dense cyberspace/fortress scenes; all of these execute natively here.
 3. **Unmodified Factory ROMs & Complete Security / PCMCIA / NOR Flash Boot Path**:
@@ -78,14 +78,14 @@ Prebuilt Cyclone V bitstream and `.mra` descriptors are available in [`releases/
 
 ## FPGA Resource Usage & 4-Corner Timing Closure
 
-Compiled with **Quartus Prime 17.0.2 Build 602 Lite Edition** targeting the MiSTer DE10-Nano **Cyclone V SE `5CSEBA6U23I7`** (`SEED 20`, `TIMEQUEST_MULTICORNER_ANALYSIS ON`, `OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"`, `PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION OFF`).
+Compiled with **Quartus Prime 17.0.2 Build 602 Lite Edition** targeting the MiSTer DE10-Nano **Cyclone V SE `5CSEBA6U23I7`** (`SEED 5`, `TIMEQUEST_MULTICORNER_ANALYSIS ON`, `OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"`, `PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION OFF`).
 
 ### Device Resource Summary
 
 | Resource | Used | Available | Utilization | Notes |
 | --- | ---: | ---: | ---: | --- |
-| **Logic (ALMs)** | `38,868` | `41,910` | **92.7%** | `860` ALMs used as dual-clock `RamMLAB` FIFOs |
-| **Registers** | `43,217` | `167,640` | **25.8%** | `43,112` fabric + `105` dedicated I/O pad FFs (`FAST_*_REGISTER` on all `SDRAM_*` pins) |
+| **Logic (ALMs)** | `38,587` | `41,910` | **92.1%** | `860` ALMs used as dual-clock `RamMLAB` FIFOs |
+| **Registers** | `43,212` | `167,640` | **25.8%** | `43,107` fabric + `105` dedicated I/O pad FFs (`FAST_*_REGISTER` on all `SDRAM_*` pins) |
 | **Block Memory (M10K)** | `383` | `553` | **69.3%** | `2,646,622 / 5,662,720` bits (**46.7%**); includes `128 KB` `TMS57002` delay RAM & `32 KB` `MN10200` SRAM |
 | **DSP Blocks (`18x18`)** | `97` | `112` | **86.6%** | `GTE` 3D geometry MACs, `CXD8654Q` shading/modulation, `MDEC` IDCT, `CXD2925Q` SPU, `TMS57002`, `ZSG-2`, `zoom_mixer`, `ascal` |
 | **PLLs** | `5` | `6` | **83.3%** | `u_pll_sys`, `u_pll_zn` (Dual-Regional), `u_pll_vid`, `pll_hdmi`, `pll_audio` (`<= 9/10` chip `GCLK` spines) |
@@ -97,7 +97,7 @@ Compiled with **Quartus Prime 17.0.2 Build 602 Lite Edition** targeting the MiST
 | **Sony ZN-2 Base (`psx_top`)** | `19,924` | `CXD8654Q` 2 MB GPU (`5,591`), `CXD2925Q` SPU (`4,403`), `GTE` (`3,685`), `CXD8661R` R3000A CPU (`2,370`), 8-ch DMA (`1,384`), BIU `memorymux` (`760`), `MDEC` (`661`), `SIO0` (`240`) |
 | **Taito Zoom Sound (`zoom_board` + `zoom_mixer`)** | `8,382` | `MN1020012A` MCU + SFRs (`4,187`), `TMS57002DPHA` DASP (`1,964`), 48-voice `ZSG-2` (`1,605`), dual-DAC `zoom_mixer` (`233`), `MB87078` (`64`), `U27`/mailbox bus (`329`) |
 | **ZN-2 / G-NET I/O, PCMCIA, NOR WSM & Memory (`gnet_system` + `sdram_zn2`)** | `3,408` | `RO-055A` G-Card (`624`), 5x NOR Flash WSM (`588`), 6-master DDR3 arbiter (`~580`), 100 MHz open-page `sdram_zn2` (`505`), media persistence (`~450`), `RF5C296` (`300`), ZN-2 I/O + `CAT702` + `uPD78081` + FC regs (`~361`) |
-| **MiSTer Framework (`sys_top`, `ascal`, `audio_out`, `hps_io`, OSD)** | `7,154` | `ascal` 1080p scaler (`1,868`), `osd` (`1,092`), `audio_out` IIR/DC-blocker (`911`), `hps_io` + `pll_hdmi_adj` + video chain (`3,283`) |
+| **MiSTer Framework (`sys_top`, `ascal`, `audio_out`, `hps_io`, OSD)** | `6,873` | `ascal` 1080p scaler (`1,868`), `osd` (`1,092`), `audio_out` IIR/DC-blocker (`911`), `hps_io` + `pll_hdmi_adj` + video chain (`3,002`) |
 
 ### 4-Corner TimeQuest Timing Closure (`0.000 ns` TNS Across All Corners)
 
@@ -105,14 +105,14 @@ All synchronous clocks, multicycle enable domains (`MN1020012A` `/16 = 160 ns`, 
 
 | Clock Domain | Freq | Slow `1100mV 100°C` Setup / Hold | Slow `1100mV -40°C` Setup / Hold | Fast `1100mV 100°C` Setup / Hold | Fast `1100mV -40°C` Setup / Hold | TNS (All 4) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `pll_hdmi` (`1080p60` HDMI scaler) | `148.500 MHz` | `+0.370` / `+0.259 ns` | **`+0.175`** / **`+0.175 ns`** | `+2.623` / `+0.140 ns` | `+3.399` / `+0.122 ns` | **`0.000 ns`** |
-| `u_pll_sys[1]` (`clk_100m_sys` core/SDRAM/DDR3/Zoom) | `100.000 MHz` | `+0.245` / `+0.246 ns` | **`+0.175`** / `+0.229 ns` | `+4.225` / `+0.135 ns` | `+5.223` / `+0.108 ns` | **`0.000 ns`** |
-| `h2f_user0_clk` (HPS bridge) | `100.000 MHz` | `+1.011` / `+0.300 ns` | `+1.190` / `+0.258 ns` | `+4.669` / `+0.176 ns` | `+5.454` / `+0.125 ns` | **`0.000 ns`** |
-| `u_pll_zn[1]` (`clk_spu2x` SPU 2x) | `67.738 MHz` | `+4.350` / `+0.349 ns` | `+5.082` / `+0.334 ns` | `+7.976` / `+0.187 ns` | `+9.357` / `+0.149 ns` | **`0.000 ns`** |
-| `u_pll_vid[0]` (`clk_vid` NTSC master) | `53.693 MHz` | `+8.349` / `+0.265 ns` | `+7.996` / `+0.259 ns` | `+13.327` / `+0.139 ns` | `+14.021` / `+0.120 ns` | **`0.000 ns`** |
-| `u_pll_sys[0]` (`clk_50m` R3000A/G-NET I/O) | `50.000 MHz` | `+0.285` / `+0.258 ns` | `+0.680` / `+0.195 ns` | `+4.696` / `+0.136 ns` | `+5.398` / `+0.109 ns` | **`0.000 ns`** |
-| `u_pll_zn[0]` (`clk_spu1x` SPU/Timers/`SIO0`) | `33.869 MHz` | `+5.241` / `+0.271 ns` | `+5.317` / `+0.259 ns` | `+9.305` / `+0.145 ns` | `+9.972` / **`+0.095 ns`** | **`0.000 ns`** |
-| `pll_audio` (`CLK_AUDIO` resampler/I2S) | `24.576 MHz` | `+12.985` / `+0.271 ns` | `+12.448` / `+0.258 ns` | `+26.357` / `+0.138 ns` | `+28.244` / `+0.121 ns` | **`0.000 ns`** |
+| `pll_hdmi` (`1080p60` HDMI scaler) | `148.500 MHz` | `+0.531` / `+0.254 ns` | **`+0.276`** / `+0.238 ns` | `+3.040` / `+0.136 ns` | `+3.625` / `+0.118 ns` | **`0.000 ns`** |
+| `u_pll_sys[1]` (`clk_100m_sys` core/SDRAM/DDR3/Zoom) | `100.000 MHz` | **`+0.375`** / `+0.253 ns` | `+0.468` / `+0.244 ns` | `+4.599` / `+0.136 ns` | `+5.457` / `+0.114 ns` | **`0.000 ns`** |
+| `h2f_user0_clk` (HPS bridge) | `100.000 MHz` | `+1.430` / `+0.315 ns` | `+1.404` / `+0.285 ns` | `+4.823` / `+0.176 ns` | `+5.743` / `+0.157 ns` | **`0.000 ns`** |
+| `u_pll_zn[1]` (`clk_spu2x` SPU 2x) | `67.738 MHz` | `+5.506` / `+0.371 ns` | `+6.071` / `+0.352 ns` | `+9.311` / `+0.187 ns` | `+10.276` / `+0.157 ns` | **`0.000 ns`** |
+| `u_pll_vid[0]` (`clk_vid` NTSC master) | `53.693 MHz` | `+7.718` / `+0.264 ns` | `+7.470` / `+0.251 ns` | `+12.617` / `+0.140 ns` | `+13.433` / `+0.123 ns` | **`0.000 ns`** |
+| `u_pll_sys[0]` (`clk_50m` R3000A/G-NET I/O) | `50.000 MHz` | `+0.589` / `+0.223 ns` | `+0.454` / `+0.197 ns` | `+4.609` / `+0.139 ns` | `+5.414` / `+0.112 ns` | **`0.000 ns`** |
+| `u_pll_zn[0]` (`clk_spu1x` SPU/Timers/`SIO0`) | `33.869 MHz` | `+4.549` / `+0.281 ns` | `+4.692` / `+0.271 ns` | `+8.785` / `+0.149 ns` | `+9.584` / **`+0.105 ns`** | **`0.000 ns`** |
+| `pll_audio` (`CLK_AUDIO` resampler/I2S) | `24.576 MHz` | `+13.440` / `+0.368 ns` | `+12.814` / `+0.313 ns` | `+26.728` / `+0.183 ns` | `+28.391` / `+0.149 ns` | **`0.000 ns`** |
 
 ---
 
@@ -143,6 +143,7 @@ For the Japanese release (`raycrisj.chd`), pass `--out-zip /path/to/gnet_raycris
 | --- | --- | --- |
 | `Aspect Ratio` | `Original 4:3`, `Full Screen`, `[ARC1]`, `[ARC2]` | Display aspect ratio |
 | `Scanlines` | `Off`, `25%`, `50%`, `75%` | CRT scanline overlay intensity |
+| `Fixed HBlank` | `On`, `Off` | Centered per-resolution horizontal blanking window (`On` default for 15 kHz CRTs & OSD) vs. raw GPU `HBlank` |
 | `Audio Output` | `Stereo (CN504)`, `Mono (JAMMA S301)` | Stereo line-out vs. cabinet `S301` summed mono |
 | `SPU/Zoom Balance` | `Cabinet Default`, `+3 dB SPU`, `-3 dB SPU`, `Zoom Only` | Relative `CXD2925Q` SPU SFX to Taito Zoom BGM mix |
 | `Test Menu (S551-4)` | `Off`, `On` | Motherboard `S551` DIP switch 4 (boot into `<<TEST MODE>>`) |

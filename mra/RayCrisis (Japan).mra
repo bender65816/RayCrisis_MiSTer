@@ -38,5 +38,5 @@
         <part crc="f2f66cdd" name="raycrisj.img"/>
     </rom>
 
-    <buttons names="Shot,Lock-On Laser,Round Divider,-,-,-,Start,Coin,Test,Service" default="A,B,X,Start,Select,R,L"/>
+    <buttons names="Shot,Lock-On Laser,Round Divider,Start,Coin,Test,Service" default="A,B,X,Start,Select,R,L"/>
 </misterromdescription>
